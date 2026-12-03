@@ -74,6 +74,37 @@ body {
   min-width: 180px;
 }
 
+/* Subject picker: Average / Single-subject radios, dropdown only when Single. */
+.subject-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.subject-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 33px; /* same height as a select, so the bar doesn't jump */
+}
+
+.selector-bar .subject-picker label.radio,
+.subbar .subject-picker label.radio {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.subject-picker label.radio:has(input:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .content {
   margin-top: 4px;
 }
