@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -141,6 +141,25 @@ _ATLAS_PREFIX_ID = {
     "Schaefer2018_100Parcels_17Networks": "schaefer100",
     "HarvardOxford_48Parcels": "harvardoxford48",
 }
+# fMRIPrep/XCP-style ``atlas-<name>`` entity values; map to the same short ids.
+_ATLAS_ENTITY_ID = {
+    "Schaefer100Parcels17Networks": "schaefer100",
+    "Schaefer2018100Parcels17Networks": "schaefer100",
+    "HarvardOxford48Parcels": "harvardoxford48",
+}
+# fMRIPrep/XCP-style scheme (Nov-2026 "NewAD" hand-off): pure BIDS entities, no
+# atlas prefix, ``.1D`` (not ``.ts.1D``) extension, e.g.
+# ``sub-X_ses-Y_task-rest_run-1_space-…_atlas-Schaefer100Parcels17Networks_desc-preproc_timeseries.1D``.
+# The ``desc`` value (``preproc``) is the processing facet.
+_BIDS_TS_RE = re.compile(
+    r"^(?P<subject>sub-[A-Za-z0-9]+)"
+    r"_ses-(?P<session>[A-Za-z0-9]+)"
+    r"_task-(?P<contrast>co2|rest)"
+    r"_run-(?P<run>\d+)"
+    r"(?:_[a-z]+-[A-Za-z0-9]+)*?"
+    r"_atlas-(?P<atlas>[A-Za-z0-9]+)"
+    r"_desc-(?P<processing>[A-Za-z0-9]+)_timeseries\.1D$"
+)
 # Older "kw" scheme (Nov-2025 / HarvardOxford batches): no subject/task/run in
 # the name — just ``<atlas-prefix>_<modality-token>.ts.1D`` (subject comes from
 # the parent ``sub-…`` folder). The modality token (e.g. ``kwBOLD4D``,
@@ -181,11 +200,13 @@ class TimecourseFile:
 def parse_timecourse_filename(name: str) -> dict | None:
     """Parse an AFNI ``.ts.1D`` filename into metadata, or ``None`` if no scheme matches.
 
-    Recognises two schemes: the BIDS hand-off
+    Recognises three schemes: the BIDS hand-off
     ``..._sub-<id>_ses-<date>_task-<co2|rest>_run-<nn>..._desc-<variant>.ts.1D``
-    (tried first), and the older ``<atlas-prefix>_<modality>.ts.1D`` (``kw…``)
-    scheme, whose ``subject`` is **not** in the name (``None`` here — discovery
-    fills it from the parent folder) and which has no contrast/run.
+    (tried first), the fMRIPrep/XCP-style
+    ``sub-<id>_ses-<date>_task-<..>_run-<n>_…_atlas-<atlas>_desc-<proc>_timeseries.1D``,
+    and the older ``<atlas-prefix>_<modality>.ts.1D`` (``kw…``) scheme, whose
+    ``subject`` is **not** in the name (``None`` here — discovery fills it from
+    the parent folder) and which has no contrast/run.
     """
     m = _FILENAME_RE.search(name)
     if m:
@@ -196,6 +217,16 @@ def parse_timecourse_filename(name: str) -> dict | None:
             "run": m["run"],
             "processing": m["processing"],
             "atlas": _atlas_id(name),
+        }
+    b = _BIDS_TS_RE.match(name)
+    if b:
+        return {
+            "subject": b["subject"],
+            "session": b["session"],
+            "contrast": b["contrast"],
+            "run": b["run"],
+            "processing": b["processing"],
+            "atlas": _ATLAS_ENTITY_ID.get(b["atlas"]),
         }
     k = _KW_RE.match(name)
     if k:
@@ -260,6 +291,12 @@ def discover_timecourses(
     Files whose name does not match the documented pattern are skipped silently
     (they are not part of the batch). Results are sorted by
     ``(subject, contrast, processing, run)``.
+
+    **Repeat sessions.** Downstream consumers key a scan by
+    ``(subject, contrast, processing)``. When the same subject has that key in
+    more than one *session* (a longitudinal re-scan), each such scan's
+    ``subject`` becomes ``sub-<id>_ses-<session>`` so no scan silently
+    overwrites another; subjects with a single session keep the bare id.
     """
     root = Path(root)
     if not root.is_dir():
@@ -268,7 +305,7 @@ def discover_timecourses(
     keep_p = set(processings) if processings is not None else None
 
     out: list[TimecourseFile] = []
-    for path in sorted(root.rglob("*.ts.1D")):
+    for path in sorted(root.rglob("*.1D")):
         # Skip quarantined files (e.g. a ``discarded/`` subtree).
         if any(part == "discarded" for part in path.parts):
             continue
@@ -306,5 +343,28 @@ def discover_timecourses(
             )
         )
 
+    out = _disambiguate_sessions(out)
     out.sort(key=lambda e: (e.subject, e.contrast or "", e.processing, e.run or ""))
     return out
+
+
+def _disambiguate_sessions(files: list[TimecourseFile]) -> list[TimecourseFile]:
+    """Suffix ``_ses-<session>`` to subjects scanned in several sessions.
+
+    Only scans whose ``(subject, contrast, processing)`` key occurs with more
+    than one distinct session are renamed, so single-session datasets (and the
+    April set, where runs — not sessions — separate tasks) are unchanged.
+    """
+    sessions: dict[tuple, set[str]] = {}
+    for f in files:
+        if f.session is not None:
+            sessions.setdefault((f.subject, f.contrast, f.processing), set()).add(f.session)
+    repeated = {k for k, v in sessions.items() if len(v) > 1}
+    if not repeated:
+        return files
+    return [
+        replace(f, subject=f"{f.subject}_ses-{f.session}")
+        if (f.subject, f.contrast, f.processing) in repeated
+        else f
+        for f in files
+    ]

@@ -41,6 +41,7 @@ _PROCESSING_RULES: tuple[tuple[str, str], ...] = (
     ("fcurn", "fcurN"),
     ("furn", "furN"),
     ("mni152", "MNI152"),
+    ("preproc", "preproc"),  # fMRIPrep/XCP ``desc-preproc`` (NewAD hand-off)
 )
 
 # Uppercased display labels for the modality contrasts.

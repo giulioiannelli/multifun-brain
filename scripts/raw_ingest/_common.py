@@ -65,7 +65,7 @@ def _run(corr: np.ndarray, gamma: float | None, label: str) -> PipelineResult:
 def plan_size(raw_root: str | Path) -> int:
     """Total pipeline runs the ingest will do (per-subject + group means)."""
     files = discover_timecourses(Path(raw_root))
-    variants = {f.processing for f in files}
+    variants = {(f.contrast, f.processing) for f in files}
     return len(files) * len(BANDS) + len(variants) * len(BANDS)
 
 
@@ -85,9 +85,13 @@ def ingest_dataset(
     if not files:
         raise ValueError(f"no timecourses found under {raw_root}")
 
+    # Variant key = ``[<task>_]<processing>``: the task (co2/rest) is kept as a
+    # prefix when the filename carries one, so different tasks never share a
+    # group mean and the dashboard's ``parse_variant`` recovers the task facet.
     by_variant: dict[str, dict[str, object]] = defaultdict(dict)
     for f in files:
-        by_variant[f.processing][f.subject] = f  # one file per (variant, subject)
+        variant = f"{f.contrast}_{f.processing}" if f.contrast else f.processing
+        by_variant[variant][f.subject] = f  # one file per (variant, subject)
 
     out: dict[str, list[PipelineResult]] = {"global": [], "bands": [], "patients": []}
 
@@ -106,7 +110,7 @@ def ingest_dataset(
             n_regions, n_t = ts.shape
             gamma = n_regions / n_t if n_t else None
             gamma_variant = gamma  # subjects of a variant share N → shared gamma
-            fs = sampling_rate_for(raw_root, n_t, variant)
+            fs = sampling_rate_for(raw_root, n_t, fobj.processing)
             mats = band_correlation_matrices(ts, fs)  # {full, s5, s4, sstar}
             for band in BANDS:
                 corr = np.asarray(mats[band], dtype=float)
