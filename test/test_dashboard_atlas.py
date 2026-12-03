@@ -38,3 +38,23 @@ def test_harvard_oxford_names_malformed_xml_is_empty(tmp_path):
     p = tmp_path / "broken.xml"
     p.write_text("<atlas><data><label index=0>oops")  # not well-formed
     assert harvard_oxford_names(str(p)) == ()
+
+
+def test_display_group_yeo_and_lobes():
+    from dashboard.backend.atlas import (
+        HO_LOBE_COLORS,
+        YEO7_GROUPS,
+        display_group,
+        harvard_oxford_lobe,
+    )
+
+    assert display_group({"network": "Default", "color": "#cd3e51"}) == YEO7_GROUPS["Default"]
+    assert harvard_oxford_lobe("Middle Temporal Gyrus, temporooccipital part") == "Temporal"
+    assert harvard_oxford_lobe("Lateral Occipital Cortex, inferior division") == "Occipital"
+    assert harvard_oxford_lobe("Paracingulate Gyrus") == "Cingulate / insula / MTL"
+    assert harvard_oxford_lobe("Central Opercular Cortex") == "Parietal"
+    assert harvard_oxford_lobe("Frontal Pole") == "Frontal"
+    assert harvard_oxford_lobe("node-3") is None
+    name, color = display_group({"network": "?", "name": "Precentral Gyrus"})
+    assert name == "Frontal" and color == HO_LOBE_COLORS["Frontal"]
+    assert display_group({"network": "?", "name": "node-7"})[0] == "Unassigned"
