@@ -63,14 +63,17 @@ export function ExploreView({
   const [sparsify, setSparsify] = useState<string>("filter");
   const [sparsifyAlpha, setSparsifyAlpha] = useState<number>(0.05);
   const [sparsifyThreshold, setSparsifyThreshold] = useState<number>(0.3);
-  const [netEdgeQ, setNetEdgeQ] = useState<number>(0.9);
-  const [netLayout, setNetLayout] = useState<string>("spring");
+  // Drawn edges: "backbone:k" (spanning backbone + k strongest per node),
+  // "quantile:q" (|w| above the q-quantile) or "all". Display only, no metric changes.
+  const [netDisplay, setNetDisplay] = useState<string>("backbone:2");
+  const [netLayout, setNetLayout] = useState<string>("kamada");
+  const [netLabels, setNetLabels] = useState<string>("hubs");
   const [netColorBy, setNetColorBy] = useState<string>("network");
   const [netSizeBy, setNetSizeBy] = useState<string>("strength");
   const [netNodeScale, setNetNodeScale] = useState<number>(1);
   const [netEdgeScale, setNetEdgeScale] = useState<number>(1);
   const [netEdgeColorBy, setNetEdgeColorBy] = useState<string>("weight");
-  const [netEdgeScaleMode, setNetEdgeScaleMode] = useState<string>("sqrt");
+  const [netEdgeScaleMode, setNetEdgeScaleMode] = useState<string>("rank");
 
   const filters = item?.filters ?? [];
   useEffect(() => {
@@ -107,12 +110,15 @@ export function ExploreView({
     (cleaned ? " · MP-cleaned" : "") +
     (excluded.length ? ` · −${excluded.length} ch` : "");
   // Network graph: sparsify/edge params refetch; layout/colour/size are render-only.
+  const [dispMode, dispArg] = netDisplay.split(":");
   const netParams: QueryParams = {
     ...fparams,
     sparsify,
     sparsify_alpha: sparsifyAlpha,
     sparsify_threshold: sparsifyThreshold,
-    edge_quantile: netEdgeQ,
+    display: dispMode,
+    display_k: dispMode === "backbone" ? Number(dispArg) : undefined,
+    edge_quantile: dispMode === "quantile" ? Number(dispArg) : undefined,
   };
   const netOptions = {
     layout: netLayout,
@@ -122,6 +128,7 @@ export function ExploreView({
     edgeScale: netEdgeScale,
     edgeColorBy: netEdgeColorBy,
     edgeScaleMode: netEdgeScaleMode,
+    labels: netLabels,
   };
 
   return (
@@ -297,27 +304,37 @@ export function ExploreView({
         <>
           <div className="subbar">
             <label>
-              Edges
-              <select value={netEdgeQ} onChange={(e) => setNetEdgeQ(Number(e.target.value))}>
-                <option value={0}>all</option>
-                <option value={0.5}>top 50%</option>
-                <option value={0.75}>top 25%</option>
-                <option value={0.9}>top 10%</option>
-                <option value={0.95}>top 5%</option>
-                <option value={0.98}>top 2%</option>
+              Drawn edges
+              <select value={netDisplay} onChange={(e) => setNetDisplay(e.target.value)}>
+                <option value="backbone:0">Spanning tree only</option>
+                <option value="backbone:1">Backbone + 1 per node</option>
+                <option value="backbone:2">Backbone + 2 per node</option>
+                <option value="backbone:3">Backbone + 3 per node</option>
+                <option value="backbone:5">Backbone + 5 per node</option>
+                <option value="quantile:0.9">Top 10% |w|</option>
+                <option value="quantile:0.95">Top 5% |w|</option>
+                <option value="quantile:0.98">Top 2% |w|</option>
+                <option value="all">All edges</option>
               </select>
             </label>
             <label>
               Layout
               <select value={netLayout} onChange={(e) => setNetLayout(e.target.value)}>
-                <option value="spring">Spring (force)</option>
-                <option value="kamada">Kamada–Kawai</option>
-                <option value="spectral">Spectral</option>
-                <option value="cose">Force (CoSE)</option>
-                <option value="concentric">Concentric (by degree)</option>
-                <option value="circle">Circle</option>
-                <option value="grid">Grid</option>
-                <option value="breadthfirst">Breadth-first</option>
+                <option value="kamada">Backbone · Kamada–Kawai</option>
+                <option value="spring">Backbone · force</option>
+                <option value="grouped">Force grouped by network</option>
+                <option value="axial">Anatomical · axial</option>
+                <option value="sagittal">Anatomical · sagittal</option>
+                <option value="coronal">Anatomical · coronal</option>
+                <option value="ring">Ring by network</option>
+              </select>
+            </label>
+            <label>
+              Labels
+              <select value={netLabels} onChange={(e) => setNetLabels(e.target.value)}>
+                <option value="hubs">Hubs</option>
+                <option value="all">As many as fit</option>
+                <option value="none">None</option>
               </select>
             </label>
             <label>
@@ -358,6 +375,7 @@ export function ExploreView({
               Edge colour
               <select value={netEdgeColorBy} onChange={(e) => setNetEdgeColorBy(e.target.value)}>
                 <option value="weight">By weight</option>
+                <option value="network">Within-network</option>
                 <option value="uniform">Uniform</option>
               </select>
             </label>
@@ -379,7 +397,7 @@ export function ExploreView({
               title="Network graph"
               params={netParams}
               figureOptions={netOptions}
-              caption="Interactive backbone. Sparsify re-derives the graph from the signed correlation (percolation / disparity / |r|-threshold); Edges then thins the drawn links by |weight|. Layout, colour, and size are view controls (no recompute). Global/degree/node metrics below reflect the pipeline's stored filter, not the ad-hoc sparsification."
+              caption="Sparsify picks the graph that is analysed (node degree / strength refer to it). Drawn edges only thins what is drawn: the default keeps the maximum spanning tree of |w| plus each node's strongest links, so every node stays connected without the hairball of a near-complete graph. Layouts are computed on the drawn graph; anatomical layouts place parcels at their MNI centroids. Global / degree / node metrics reflect the pipeline's stored filter."
               wide
             />
             <PlotPanel kind="node_metrics" title="Node metrics" params={fparams} wide />

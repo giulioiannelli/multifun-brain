@@ -23,7 +23,7 @@ results.pkl ──► backend/loaders.get_results (lru_cache keyed by mtime)
                    ▼
    components/PlotPanel.tsx           dispatch spec by kind ──►
         components/plots/figures.ts   buildX(spec, opts) → Plotly figure
-        components/plots/NetworkGraph Cytoscape 2-D network
+        components/plots/NetworkGraph Cytoscape 2-D network (+ legend panel)
         components/plots/Brain3D …    nilearn 3-D brain HTML in an <iframe>
 ```
 
@@ -104,6 +104,20 @@ route module under `backend/routes/` if the tab needs endpoints that are not
 
 - `/api/plot` defaults `edge_quantile=0.9`, which drops ~90% of edges. Views
   that need the full graph (e.g. `lrg_network`) must send `edge_quantile=0`.
+- The `network` spec separates the *analysed* graph (`sparsify`, via
+  `derive_graph`) from the *drawn* one (`display` = `backbone` | `quantile` |
+  `all`, `display_k`). The default `backbone` is
+  `multifunbrain.analysis.network.display_backbone` (maximum spanning forest of
+  |w| + k strongest links per node). Never lay out or draw the stored filter
+  graph directly: the percolation "backbone" of a global/band average keeps
+  ~90% of edges, and any force layout of it is a ball (the old "hairball").
+  Node degree / strength in the spec always refer to the analysed graph.
+- Network-tab layouts are all server-side presets computed on the drawn graph
+  (`kamada` default, `spring`, `grouped` by atlas network, `axial` / `sagittal`
+  / `coronal` MNI projections, `ring`), from
+  `multifunbrain.analysis.network.layout`. Node colour groups come from
+  `atlas.display_group` (canonical Yeo-7 colours for Schaefer, approximate lobes
+  for HarvardOxford-48). Labels: only hubs, de-overlapped client-side.
 - A dendrogram cut height must travel at **full float precision**: the optimal
   cut sits exactly on a merge height, and rounding adds a phantom community.
 - Disconnected sparsified graphs: `diffusion_distance_matrix` maps infinite
