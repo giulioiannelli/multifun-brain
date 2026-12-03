@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import { PlotPanel } from "../components/PlotPanel";
+import { SubjectPicker } from "../components/SubjectPicker";
 import type { QueryParams, SignalCatalog } from "../types";
 
 const TASK_LABEL: Record<string, string> = { co2: "CO₂", rest: "rest" };
@@ -250,15 +251,13 @@ export function SignalView() {
       ) : !ready ? null : effMode === "cohort" ? (
         <>
           <div className="subbar">
-            <label>
-              Subject
-              <select value={cohortSubject} onChange={(e) => setCohortSubject(e.target.value)}>
-                <option value="">All subjects (cohort)</option>
-                {cat.subjects.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+            <SubjectPicker
+              value={cohortSubject}
+              avgValue=""
+              avgLabel="All subjects (cohort)"
+              subjects={cat.subjects}
+              onChange={setCohortSubject}
+            />
             <div className="seg">
               <span>y</span>
               <button className={!bandsYLog ? "active" : ""} onClick={() => setBandsYLog(false)}>linear</button>
@@ -290,15 +289,13 @@ export function SignalView() {
         <>
           {/* Whole-atlas view */}
           <div className="subbar">
-            <label>
-              Subject
-              <select value={subject} onChange={(e) => setSubject(e.target.value)}>
-                <option value={AVG_SUBJECT}>Average (all subjects)</option>
-                {cat.subjects.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+            <SubjectPicker
+              value={subject}
+              avgValue={AVG_SUBJECT}
+              avgLabel="Average (all subjects)"
+              subjects={cat.subjects}
+              onChange={setSubject}
+            />
             <div className="seg">
               <span>Carpet</span>
               <button className={normalize ? "active" : ""} onClick={() => setNormalize(true)}>z-score</button>
