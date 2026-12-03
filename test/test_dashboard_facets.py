@@ -45,6 +45,7 @@ def test_parse_variant_peels_task():
     # A "clean_" head is NOT a task; the token keeps its full name.
     assert facets.parse_variant("clean_kwCBF4D") == (None, "cbf", "clean")
     assert facets.parse_variant("kwfurN_Bold") == (None, "bold", "furN")
+    assert facets.parse_variant("rest_preproc") == ("rest", None, "preproc")
 
 
 def test_detect_contrast():

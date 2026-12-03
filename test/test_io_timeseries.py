@@ -199,3 +199,42 @@ def test_sampling_rate_for_metadata_beats_variant_map(tmp_path):
     _write_acq(tmp_path)
     # N=488 in metadata (TR 0.98) wins over the variant map's bpfBOLD (TR 1.353).
     assert sampling_rate_for(tmp_path, 488, "bpfBOLD") == pytest.approx(1.0 / 0.98)
+
+
+_NEWAD = (
+    "{sub}_ses-{ses}_task-rest_run-1_space-MNI152NLin2009cAsym_res-02_"
+    "atlas-Schaefer100Parcels17Networks_desc-preproc_timeseries.1D"
+)
+
+
+def test_parse_filename_fmriprep_scheme():
+    meta = parse_timecourse_filename(_NEWAD.format(sub="sub-00000001", ses="20240101"))
+    assert meta == {
+        "subject": "sub-00000001",
+        "session": "20240101",
+        "contrast": "rest",
+        "run": "1",
+        "processing": "preproc",
+        "atlas": "schaefer100",
+    }
+    # Missing the ``_timeseries.1D`` tail → not this scheme.
+    assert parse_timecourse_filename("sub-1_ses-2_task-rest_run-1_desc-preproc_bold.nii.gz") is None
+
+
+def test_discover_flat_fmriprep_and_repeat_sessions(tmp_path):
+    arr = np.zeros((4, 3))
+    names = [
+        _NEWAD.format(sub="sub-A", ses="20240101"),
+        _NEWAD.format(sub="sub-A", ses="20250101"),  # longitudinal re-scan
+        _NEWAD.format(sub="sub-B", ses="20240101"),
+    ]
+    for n in names:
+        np.savetxt(tmp_path / n, arr)
+    found = discover_timecourses(tmp_path)
+    assert sorted(f.subject for f in found) == [
+        "sub-A_ses-20240101",
+        "sub-A_ses-20250101",
+        "sub-B",  # single session keeps the bare id
+    ]
+    assert {f.processing for f in found} == {"preproc"}
+    assert {f.atlas for f in found} == {"schaefer100"}
