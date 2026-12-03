@@ -69,6 +69,7 @@ but new code should still prefer the canonical paths below.
 | `detect_communities_louvain`, `detect_communities_spectral` | `community.py` |
 | `degree_distribution_analysis`, `compute_rich_club_curve` | `distribution.py` |
 | `network_summary_report` | `report.py` |
+| `display_backbone`, `backbone_layout`, `anatomical_layout`, `grouped_ring_layout` | `layout.py` |
 
 #### Partition comparison
 

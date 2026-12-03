@@ -146,3 +146,55 @@ def harvard_oxford_centroids() -> np.ndarray:
         return coords
     except Exception:  # noqa: BLE001 - offline / missing atlas must degrade, not crash
         return np.empty((0, 3))
+
+
+# Display groups for 2-D network colouring. Schaefer parcels already carry a
+# Yeo-7 network (with per-parcel colour jitter); map them to one canonical colour
+# and a readable name. HarvardOxford parcels have no network: group them by gross
+# lobe from the region name (approximate, for colouring only).
+YEO7_GROUPS: dict[str, tuple[str, str]] = {
+    "Vis": ("Visual", "#781286"),
+    "SomMot": ("Somatomotor", "#4682b4"),
+    "DorsAttn": ("Dorsal attention", "#00760e"),
+    "SalVentAttn": ("Salience / ventral attention", "#c43afa"),
+    "Limbic": ("Limbic", "#b8d97a"),
+    "Cont": ("Frontoparietal control", "#e69422"),
+    "Default": ("Default mode", "#cd3e4e"),
+}
+
+HO_LOBE_COLORS: dict[str, str] = {
+    "Frontal": "#4477aa",
+    "Parietal": "#228833",
+    "Temporal": "#ccbb44",
+    "Occipital": "#aa3377",
+    "Cingulate / insula / MTL": "#ee7733",
+}
+
+_HO_LOBE_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Cingulate / insula / MTL", ("Insular", "Cingulate", "Paracingulate", "Subcallosal", "Parahippocampal")),
+    ("Temporal", ("Temporal", "Planum", "Heschl")),
+    ("Occipital", ("Occipital", "calcarine", "Cuneal", "Lingual")),
+    ("Parietal", ("Parietal", "Postcentral", "Supramarginal", "Angular", "Precuneous", "Central Opercular")),
+    ("Frontal", ("Frontal", "Precentral", "Juxtapositional")),
+)
+
+
+def harvard_oxford_lobe(name: str) -> str | None:
+    """Gross lobe of a HarvardOxford cortical region name, or ``None`` if unknown."""
+    for lobe, keys in _HO_LOBE_KEYWORDS:
+        if any(k in name for k in keys):
+            return lobe
+    return None
+
+
+def display_group(node: dict) -> tuple[str, str]:
+    """``(group name, colour)`` for a :func:`remap.surviving_labels` descriptor."""
+    net = node.get("network", "?")
+    if net in YEO7_GROUPS:
+        return YEO7_GROUPS[net]
+    if net and net != "?":
+        return net, node.get("color", "#888888")
+    lobe = harvard_oxford_lobe(node.get("name", ""))
+    if lobe is not None:
+        return lobe, HO_LOBE_COLORS[lobe]
+    return "Unassigned", "#9e9e9e"
