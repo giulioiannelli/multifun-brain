@@ -31,3 +31,21 @@ bundles `data/correlation_matrices_results/schaefer100_newad2026/{global,bands,p
 (April, Nov-2025, NewAD) is parcellated with **17Networks**. Same parcels, but a different
 ordering/labels → region names/coordinates in the dashboard may be mis-assigned. Maria's
 `utils/*17Networks_dseg.tsv` is the authoritative label list to fix this.
+
+## Update — split by diagnosis (same day)
+At the user's request the cohort is also exposed as three datasets, one per diagnostic group,
+via `scripts/raw_ingest/split_by_group.py` (subject table → per-group raw folders, then the
+normal `run_dataset` ingest), so each group's `global` / `bands` mean is computed **within**
+that group:
+
+| dataset id | scans | subjects |
+|---|---|---|
+| `schaefer100_newad2026_ad` | 25 | 25 |
+| `schaefer100_newad2026_hc` | 61 | 45 (all 16 re-scanned subjects are HC) |
+| `schaefer100_newad2026_mci` | 30 | 30 |
+
+The group table is `utils/subjects.tsv`, a stdlib conversion of `subjects.xlsx` (openpyxl is not
+in the env; the script also reads `.xlsx` directly when it is). The HC group mean includes both
+sessions of the re-scanned subjects (61 scans for 45 people), so they weigh twice in that mean.
+The spreadsheet flags one MCI subject with a different pathology (Lewy bodies), and they are
+currently **included** in the MCI group.
