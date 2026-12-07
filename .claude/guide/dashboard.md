@@ -33,12 +33,13 @@ results.pkl ──► backend/loaders.get_results (lru_cache keyed by mtime)
 | `backend/catalog.py`, `facets.py` | discover bundles under `MFB_RESULTS_ROOT`; parse labels into facets |
 | `backend/remap.py`, `atlas.py` | survivor ↔ atlas index mapping, region names, centroids |
 | `backend/graphs.py` | `derive_graph` — the one place a result + sparsify choice becomes a graph |
-| `backend/serializers/` | one module per section: `descriptive`, `network`, `lrg`, `signal`, `compare` |
+| `backend/serializers/` | one module per section: `descriptive`, `network`, `lrg`, `signal`, `compare` (LRG hierarchies), `compare_tools` (Compare-tab matrices / node metrics) |
 | `backend/routes/` | `/api` endpoints: `catalog`, `plots`, `signal`, `brain3d`, `compare` |
 | `backend/timeseries.py` | raw `.ts.1D` reader + EMD bands for the Signal tab |
 | `backend/glassbrain.py`, `brain3d.py` | nilearn interactive brains (connectome / markers / partitions) |
 | `frontend/src/App.tsx` | tab bar: Pipeline · Signal · Correlation · Network · Brain 3-D · LRG · Compare |
 | `frontend/src/views/` | one view per tab (`ExploreView` hosts Correlation/Network/Brain 3-D) |
+| `frontend/src/components/compare/` | Compare-tab tools: `MatrixCompare`, `NodeCompare`, `HierarchyCompare` (shared A/B selection in `views/CompareView.tsx`) |
 | `frontend/src/components/SelectorBar.tsx` | cascading dataset → facet → result selector |
 | `test/test_dashboard_*.py`, `test/test_lrg_dashboard.py` | backend tests (serializers, graphs, catalog, signal) |
 
@@ -118,6 +119,21 @@ route module under `backend/routes/` if the tab needs endpoints that are not
   `multifunbrain.analysis.network.layout`. Node colour groups come from
   `atlas.display_group` (canonical Yeo-7 colours for Schaefer, approximate lobes
   for HarvardOxford-48). Labels: only hubs, de-overlapped client-side.
+- **Compare tab = a toolbox over one A/B selection** (Matrices · Node metrics ·
+  Hierarchy). Every tool aligns A and B by **original atlas index** through
+  `multifunbrain.analysis.compare` (`align_matrices` / `align_vectors`), so two
+  results that dropped different dead regions are compared on their shared
+  regions only; a region absent from a filtered network is `NaN`, never 0.
+  Endpoints: `/api/compare` (+ `/brain`) for hierarchies, `/api/compare/matrices`
+  (+ `/brain`, per-region change on the glass brain) and `/api/compare/nodes`.
+  New comparison tools go in `components/compare/` with their builders in
+  `components/plots/compareFigures.ts`.
+- nilearn **slice viewers** (`view_img` pages from `glassbrain.scalar_filled_html`)
+  go in `components/plots/SliceBrainFrame.tsx`, not a fixed-size `.brain3d-frame`:
+  the page (patched by `glassbrain._fit_slices_to_frame`) refits to the iframe
+  width and posts its height, so the strip spans the card with no empty box.
+- `.metric-label` is uppercased by CSS: labels with Greek letters (ρ, γ) need
+  the `no-caps` class, or "ρ" renders as "Ρ" (looks like P).
 - A dendrogram cut height must travel at **full float precision**: the optimal
   cut sits exactly on a merge height, and rounding adds a phantom community.
 - Disconnected sparsified graphs: `diffusion_distance_matrix` maps infinite

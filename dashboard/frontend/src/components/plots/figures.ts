@@ -1001,12 +1001,17 @@ export function buildCompareBars(spec: PlotSpec, n = 10): Figure {
   const ordered = [...bottom].reverse().concat([...top].reverse());
   const names = ordered.map((r) => r.name);
   const vals = ordered.map((r) => r.value);
-  const colors = ordered.map((r) => (r.value >= 0 ? "#B71C1C" : "#1565C0"));
+  // Colour by group (most reorganised vs most stable), not by sign: the raw shift
+  // is always ≥ 0, so a sign rule painted the stable regions red too.
+  const isTop = ordered.map((r) => top.includes(r));
+  const colors = isTop.map((t) => (t ? "#B71C1C" : "#1565C0"));
+  const group = isTop.map((t) => (t ? "reorganised" : "stable"));
   return {
     data: [{
       type: "bar", orientation: "h", x: vals, y: names,
+      customdata: group,
       marker: { color: colors, line: { color: "white", width: 0.6 } },
-      hovertemplate: "%{y}<br>%{x:.3f}<extra></extra>",
+      hovertemplate: "%{y}<br>%{x:.3f} · %{customdata}<extra></extra>",
     }],
     layout: {
       title: { text: `top ${top.length} reorganised (red) + top ${bottom.length} stable (blue)` },
