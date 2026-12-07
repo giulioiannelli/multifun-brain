@@ -2,6 +2,7 @@
 // embeds the backend's standalone nilearn page in an iframe. Remounts when the
 // two selections or the null settings change.
 import type { QueryParams } from "../../types";
+import { SliceBrainFrame } from "./SliceBrainFrame";
 
 export function CompareBrain({
   datasetA, labelA, filterA,
@@ -27,12 +28,6 @@ export function CompareBrain({
   const src = `/api/compare/brain?${sp.toString()}`;
 
   return (
-    <iframe
-      key={src}
-      className="brain3d-frame"
-      src={src}
-      title="comparison glass brain"
-      loading="lazy"
-    />
+    <SliceBrainFrame src={src} title="comparison glass brain" />
   );
 }

@@ -86,7 +86,7 @@ export function HierarchyCompare({ a, b }: { a: Selection; b: Selection }) {
               <p className="plot-caption">
                 Per-ROI {calibrated ? "calibrated" : ""} cophenetic shift reprojected onto the brain —
                 {calibrated ? " red = reorganised beyond the null, blue = more stable than the null." : " brighter = more reorganised between A and B."}
-                {" "}Drag to rotate, scroll to zoom. Available for Schaefer-100 results.
+                {" "}Click a slice to move the cut. Available for Schaefer-100 results.
               </p>
               {spec.brain_available ? (
                 <CompareBrain

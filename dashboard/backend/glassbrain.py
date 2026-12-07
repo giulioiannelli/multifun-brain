@@ -163,6 +163,37 @@ def partition_html(
     return view.get_standalone()
 
 
+# Injected into nilearn's `view_img` page (brainsprite). Brainsprite sizes its
+# canvas once, from the container width, and never on resize; this keeps it
+# fitted to the iframe width and reports the content height to the parent page
+# (`postMessage`), so the dashboard can size the iframe to the slices instead of
+# leaving a fixed-height box with empty space below them.
+_SLICE_FIT = """
+<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style>
+<script>
+(function () {
+  function report() {
+    var h = document.documentElement.scrollHeight;
+    if (window.parent !== window) window.parent.postMessage({ kind: "mfb-frame-height", height: h }, "*");
+  }
+  function fit() {
+    var b = window.__mfbBrain;
+    if (b) { b.init(); b.drawAll(); }
+    report();
+  }
+  window.addEventListener("load", function () { setTimeout(fit, 0); });
+  window.addEventListener("resize", fit);
+})();
+</script>
+"""
+
+
+def _fit_slices_to_frame(html: str) -> str:
+    """Make a nilearn `view_img` page follow its iframe's width (see `_SLICE_FIT`)."""
+    html = html.replace("var brain = brainsprite(", "var brain = window.__mfbBrain = brainsprite(", 1)
+    return html.replace("</body>", _SLICE_FIT + "</body>", 1)
+
+
 def scalar_filled_html(
     values_by_atlas_idx: dict[int, float],
     *,
@@ -194,7 +225,7 @@ def scalar_filled_html(
         colorbar=True,
         title=title,
     )
-    return view.get_standalone()
+    return _fit_slices_to_frame(view.get_standalone())
 
 
 @lru_cache(maxsize=64)

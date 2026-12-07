@@ -14,6 +14,7 @@ import {
   type Zoom,
 } from "../plots/compareFigures";
 import { PlotlyFigure } from "../plots/PlotlyFigure";
+import { SliceBrainFrame } from "../plots/SliceBrainFrame";
 import { fmt, sharedFilters, type Selection } from "./types";
 
 type Source = "correlation" | "cleaned" | "network";
@@ -232,15 +233,12 @@ export function MatrixCompare({ a, b, datasets }: { a: Selection; b: Selection; 
                 {brainSigned
                   ? "Each region's average change over its links: red = more strongly connected in B, blue = in A."
                   : "Each region's average absolute change over its links, whatever the direction."}
-                {" "}Drag to rotate, scroll to zoom.
+                {" "}Click a slice to move the cut.
               </p>
               {spec.brain_available ? (
-                <iframe
-                  key={brainSrc(a, b, source, effFilter, brainSigned)}
-                  className="brain3d-frame"
+                <SliceBrainFrame
                   src={brainSrc(a, b, source, effFilter, brainSigned)}
                   title="per-region change glass brain"
-                  loading="lazy"
                 />
               ) : (
                 <div className="hint">Brain reprojection needs both results on the Schaefer-100 atlas.</div>

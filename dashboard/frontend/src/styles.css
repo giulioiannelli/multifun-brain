@@ -1018,3 +1018,12 @@ body {
 /* Labels with Greek letters / case-sensitive symbols (ρ, γ, r) must not be
    uppercased: "ρ" would render as "Ρ", indistinguishable from "P". */
 .metric-label.no-caps { text-transform: none; letter-spacing: 0; }
+/* nilearn slice viewer (sagittal | coronal | axial): spans the card's full
+   width; its height is set from the page's own reported content height. */
+.slice-brain-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+.slice-brain-frame.loading { height: 38vw; max-height: 900px; }

@@ -128,6 +128,10 @@ route module under `backend/routes/` if the tab needs endpoints that are not
   (+ `/brain`, per-region change on the glass brain) and `/api/compare/nodes`.
   New comparison tools go in `components/compare/` with their builders in
   `components/plots/compareFigures.ts`.
+- nilearn **slice viewers** (`view_img` pages from `glassbrain.scalar_filled_html`)
+  go in `components/plots/SliceBrainFrame.tsx`, not a fixed-size `.brain3d-frame`:
+  the page (patched by `glassbrain._fit_slices_to_frame`) refits to the iframe
+  width and posts its height, so the strip spans the card with no empty box.
 - `.metric-label` is uppercased by CSS: labels with Greek letters (ρ, γ) need
   the `no-caps` class, or "ρ" renders as "Ρ" (looks like P).
 - A dendrogram cut height must travel at **full float precision**: the optimal
