@@ -20,6 +20,13 @@ from ..processing.filtering import (
     filter_partial_correlation,
     filter_split_sign,
 )
+from .compare import (
+    align_matrices,
+    align_vectors,
+    matrix_difference_stats,
+    roi_matrix_change,
+    vector_difference_stats,
+)
 
 # Local subpackages (canonical homes inside multifunbrain.analysis)
 from .corrnet import (
@@ -103,6 +110,12 @@ __all__ = [
     "load_correlation_matrix",
     "marchenko_pastur_denoise",
     "prepare_correlation_matrix",
+    # cross-result comparison
+    "align_matrices",
+    "align_vectors",
+    "matrix_difference_stats",
+    "roi_matrix_change",
+    "vector_difference_stats",
     # partition
     "adjusted_rand_index",
     "compare_partition_sets",

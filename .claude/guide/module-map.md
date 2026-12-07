@@ -71,6 +71,12 @@ but new code should still prefer the canonical paths below.
 | `network_summary_report` | `report.py` |
 | `display_backbone`, `backbone_layout`, `anatomical_layout`, `grouped_ring_layout` | `layout.py` |
 
+#### Cross-result comparison (matrices / per-region values, aligned by atlas index)
+
+| Symbol | Canonical home |
+|---|---|
+| `common_indices`, `align_matrices`, `align_vectors`, `matrix_difference_stats`, `roi_matrix_change`, `vector_difference_stats` | `analysis/compare.py` |
+
 #### Partition comparison
 
 | Symbol | Canonical home |

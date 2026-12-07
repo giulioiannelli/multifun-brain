@@ -32,6 +32,9 @@ export const api = {
     getJSON<PlotSpec>(`/signal/${kind}`, params),
   // Two-selection hierarchy comparison (Compare tab).
   compare: (params: QueryParams) => getJSON<PlotSpec>("/compare", params),
+  // Side-by-side matrices / node metrics of the two selections (Compare tab tools).
+  compareMatrices: (params: QueryParams) => getJSON<PlotSpec>("/compare/matrices", params),
+  compareNodes: (params: QueryParams) => getJSON<PlotSpec>("/compare/nodes", params),
 };
 
 // The plot fetchers share a (kind, params) -> spec shape so usePlot can pick one.

@@ -948,3 +948,73 @@ body {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Compare tab: tool switcher (Matrices · Node metrics · Hierarchy) */
+.compare-tools {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+.compare-tools button {
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--bg, #fafafa);
+  padding: 7px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+.compare-tools button.active {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  border-color: var(--border);
+  border-bottom: 1px solid var(--panel);
+}
+.compare-square {
+  max-width: 640px;
+}
+.compare-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: baseline;
+}
+.compare-dot.a { background: #B71C1C; }
+.compare-dot.b { background: #1565C0; }
+.compare-swap {
+  margin-left: 4px;
+  align-self: flex-end;
+  margin-bottom: 18px;
+}
+.link-btn {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--primary);
+  cursor: pointer;
+  align-self: center;
+}
+.link-btn:hover { background: var(--bg, #f3f3f3); }
+.metrics-table td.delta-up { color: #c62828; font-variant-numeric: tabular-nums; }
+.metrics-table td.delta-down { color: #1565c0; font-variant-numeric: tabular-nums; }
+.group-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.group-chip { display: inline-flex; align-items: center; gap: 5px; }
+.group-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+/* Labels with Greek letters / case-sensitive symbols (ρ, γ, r) must not be
+   uppercased: "ρ" would render as "Ρ", indistinguishable from "P". */
+.metric-label.no-caps { text-transform: none; letter-spacing: 0; }
