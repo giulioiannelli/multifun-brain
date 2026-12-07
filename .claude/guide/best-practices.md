@@ -56,13 +56,15 @@
 
 ## Branching + commits
 
-- Feature work on a short-lived branch off `main` (e.g. `dash-network-view`),
-  merged through a GitHub PR once CI is green and the change is verified.
-  `main` is the integration branch; there is no long-lived `dashboard`
-  branch any more.
+- Feature work on a short-lived branch off **`dev`** (e.g. `dash-network-view`),
+  merged into `dev` through a GitHub PR once CI is green and the change is
+  verified. Worktrees also branch from `dev` (`git worktree add -b <name> <path> dev`).
+- `dev` is the integration branch and the GitHub default branch. `main` is
+  the stable line: never branch from it, never open PRs against it, never
+  merge into it unless the user explicitly asks to release `dev` → `main`.
 - Commit messages: imperative, short subject + descriptive body
   explaining *why*.
-- Never push to `main` directly. Never force-push to `main`.
+- Never push to `main` or `dev` directly (bootstrap commits aside). Never force-push to either.
 - Don't commit large data files (the `data/*` rule in `.gitignore` covers
   it; double-check before `git add -A`).
 

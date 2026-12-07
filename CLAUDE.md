@@ -85,8 +85,11 @@ React). Collaborators and the PI look at results there, not in notebooks.
 
 ## Active context
 
-- **Branching**: `main` is the integration branch; feature work on
-  short-lived branches → PR → merge when CI is green.
+- **Branching** (since 2026-12-07): **`dev`** is the integration branch
+  and the GitHub default. Every feature branch and worktree starts from
+  `dev` and its PR targets `dev`; merge when CI is green. **`main` is left
+  alone** — it only moves when the user explicitly asks to release `dev`
+  into it.
 - **Focus (2026-11)**: make the dashboard the complete presentation tool.
   The Network tab (2-D graph, metrics, communities) is the weakest part
   and the next target.
